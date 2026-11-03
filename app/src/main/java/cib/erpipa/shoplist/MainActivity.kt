@@ -5,21 +5,11 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,18 +20,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.Credential
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.ClearCredentialException
-import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.lifecycleScope
+import cib.erpipa.shoplist.screen.FavoritesScreen
+import cib.erpipa.shoplist.screen.ProfileScreen
+import cib.erpipa.shoplist.screen.ShopListScreen
 import cib.erpipa.shoplist.ui.theme.ShopListTheme
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -70,16 +59,6 @@ private const val TAG = "ShopListApp"
  * manejar el flujo de inicio/cierre de sesión con Google y lanzar la interfaz gráfica (Compose).
  */
 class MainActivity : ComponentActivity() {
-
-    /**
-     * Modelo de datos que representa una lista de compras individual.
-     * @param name Nombre o título dado a la lista.
-     * @param products Lista de nombres de productos que contiene la lista.
-     */
-    data class ShoppingList(
-        val name: String,
-        val products: List<String> = emptyList()
-    )
 
     // Variables privadas para gestionar servicios de Firebase y autenticación de Android
     private lateinit var analytics: FirebaseAnalytics
@@ -147,8 +126,8 @@ class MainActivity : ComponentActivity() {
                 )
                 // Procesa la credencial obtenida
                 handleSignIn(result.credential)
-            } catch (e: GetCredentialException) {
-                Log.e(TAG, "No se pudieron obtener las credenciales: ${e.localizedMessage}")
+            } catch (e: Exception) {
+                Log.e(TAG, "No se pudieron obtener las credenciales: ${e.localizedMessage}", e)
             }
         }
     }
@@ -274,224 +253,37 @@ fun ShopListApp(
     ) {
         // Marco de la pantalla que ajusta los márgenes automáticos (insets)
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-            // Muestra la pantalla de listas de compras aplicando el margen superior/inferior
-            ShopListScreen(
-                modifier = Modifier.padding(innerPadding),
-                currentUser = currentUser,
-                onSignIn = onSignIn,
-                onSignOut = onSignOut
-            )
-        }
-    }
-}
+            val screenModifier = Modifier.padding(innerPadding)
 
-// =============================================================================
-// SECCIÓN 3: PANTALLAS Y COMPONENTES VISUALES (UI)
-// =============================================================================
-
-/**
- * Pantalla que muestra el listado de listas creadas, permite crear una nueva lista mediante un diálogo
- * e incluye el botón para iniciar o cerrar sesión.
- */
-@Composable
-fun ShopListScreen(
-    modifier: Modifier = Modifier,
-    currentUser: FirebaseUser? = null,
-    onSignIn: () -> Unit = {},
-    onSignOut: () -> Unit = {}
-) {
-    val db = Firebase.firestore
-
-    // Estado que almacena la lista de nombres de las listas creadas por el usuario
-    var lists by remember {
-        mutableStateOf(listOf<String>())
-    }
-
-    // Escucha en tiempo real las listas del usuario desde Firestore
-    LaunchedEffect(currentUser) {
-        val uid = currentUser?.uid
-        if (uid != null) {
-            db.collection("users").document(uid).collection("lists")
-                .addSnapshotListener { snapshot, e ->
-                    if (e != null) {
-                        Log.w(TAG, "Error al obtener listas de Firestore", e)
-                        return@addSnapshotListener
-                    }
-                    if (snapshot != null) {
-                        lists = snapshot.documents.mapNotNull { doc -> doc.getString("name") }
-                    }
-                }
-        } else {
-            lists = emptyList()
-        }
-    }
-
-    // Estado booleano para controlar si se muestra o se oculta el cuadro de diálogo
-    var showDialog by remember {
-        mutableStateOf(false)
-    }
-
-    // Estado que guarda el texto tipeado por el usuario en el cuadro de diálogo
-    var listName by remember {
-        mutableStateOf("")
-    }
-
-    // Columna principal que organiza todos los elementos verticalmente
-    Column(modifier = modifier.padding(16.dp)) {
-
-        // Tarjeta con el título principal de la pantalla
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "List of lists",
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+            // Renderiza la pantalla seleccionada según el destino actual
+            when (currentDestination) {
+                AppDestinations.HOME -> ShopListScreen(
+                    modifier = screenModifier,
+                    currentUser = currentUser
+                )
+                AppDestinations.FAVORITES -> FavoritesScreen(
+                    modifier = screenModifier
+                )
+                AppDestinations.PROFILE -> ProfileScreen(
+                    modifier = screenModifier,
+                    currentUser = currentUser,
+                    onSignIn = onSignIn,
+                    onSignOut = onSignOut
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Spacer(modifier = Modifier.height(25.dp))
-
-        // Tarjeta contenedora para el botón "Crear nueva lista" y las listas agregadas
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-
-                // Botón para abrir el cuadro de diálogo de creación de lista
-                Button(
-                    onClick = {
-                        listName = "" // Limpia el texto previo
-                        showDialog = true // Muestra el cuadro de diálogo
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Crear nueva lista")
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Muestra dinámicamente cada una de las listas agregadas por el usuario
-                lists.forEach { name ->
-
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        onClick = {
-
-                        }
-                    ) {
-                        Text(
-                            text = name,
-                            modifier = Modifier.padding(16.dp),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Botón para Iniciar o Cerrar sesión dependiendo del estado del usuario
-        Button(
-            onClick = { if (currentUser == null) onSignIn() else onSignOut() },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (currentUser == null) "Iniciar sesión" else "Cerrar sesión")
-        }
-    }
-
-    // Cuadro de diálogo emergente que se muestra únicamente cuando showDialog es true
-    if (showDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showDialog = false // Cierra el diálogo al tocar fuera de él
-            },
-            title = {
-                Text("Nueva lista")
-            },
-            text = {
-                // Campo de texto donde el usuario escribe el nombre de la lista
-                OutlinedTextField(
-                    value = listName,
-                    onValueChange = {
-                        listName = it
-                    },
-                    label = {
-                        Text("Nombre de la lista")
-                    },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                // Botón para guardar la nueva lista escrita
-                TextButton(
-                    onClick = {
-                        val trimmedName = listName.trim()
-                        if (trimmedName.isNotBlank()) {
-                            showDialog = false // Cierra el diálogo
-                            val nuevaLista = MainActivity.ShoppingList(name = trimmedName)
-                            val uid = currentUser?.uid
-
-                            if (uid != null) {
-                                // Guarda la lista dentro de la subcolección del usuario autenticado
-                                db.collection("users").document(uid).collection("lists").add(nuevaLista)
-                            } else {
-                                // Si no hay sesión iniciada, guarda en la colección general y actualiza localmente
-                                db.collection("lists").add(nuevaLista)
-                                lists = lists + trimmedName
-                            }
-                        }
-                    },
-                    enabled = listName.isNotBlank() // Se habilita únicamente si el texto no está vacío
-                ) {
-                    Text("Crear")
-                }
-            },
-            dismissButton = {
-                // Botón para cancelar la acción y cerrar el diálogo
-                TextButton(
-                    onClick = {
-                        showDialog = false
-                    }
-                ) {
-                    Text("Cancelar")
-                }
-            }
-        )
-    }
-
-}
-
-
-/**
- * Previsualización
- */
-@Preview(showBackground = true)
-@Composable
-fun ShopListScreenPreview() {
-    ShopListTheme {
-        ShopListScreen()
     }
 }
 
 // =============================================================================
-// SECCIÓN 4: MODELOS DE NAVEGACIÓN Y DESTINOS
+// SECCIÓN 3: MODELOS DE NAVEGACIÓN Y DESTINOS
 // =============================================================================
 
 /**
  * Enum que define los tres destinos o pestañas principales de la barra de navegación:
  * Home (Inicio), Favorites (Favoritos) y Profile (Perfil).
  *
- * @param label Texto visible en la barra de navegación.
+ * @param label Texto visible en la barra de navegación
  * @param icon Recurso de imagen/icono asociado a la pestaña.
  */
 enum class AppDestinations(
