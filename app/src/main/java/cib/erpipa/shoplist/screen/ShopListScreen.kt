@@ -1,6 +1,7 @@
 package cib.erpipa.shoplist.screen
 
 import android.util.Log
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cib.erpipa.shoplist.ui.theme.ShopListTheme
+import cib.erpipa.shoplist.ui.theme.Win97Card
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.ListenerRegistration
@@ -223,11 +225,11 @@ fun ShopListScreen(
         modifier = modifier.padding(16.dp)
     ) {
 
-        Card(
+        Win97Card(
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(8.dp)
             ) {
                 Text(
                     text = "List of lists",
@@ -240,11 +242,11 @@ fun ShopListScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Card(
+        Win97Card(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(8.dp)
             ) {
 
                 Button(
@@ -263,12 +265,12 @@ fun ShopListScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (lists.isEmpty()) {
-                    Text("Todavía no tienes ninguna lista.")
+                    Text("")
                 }
 
                 lists.forEach { list ->
 
-                    Card(
+                    Win97Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
@@ -279,7 +281,7 @@ fun ShopListScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -288,13 +290,6 @@ fun ShopListScreen(
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Medium
                                 )
-                                if (list.code.isNotBlank()) {
-                                    Text(
-                                        text = "Código: ${list.code} • ${if (list.isPublic) "Pública" else "Privada"}",
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
                             }
 
                             TextButton(

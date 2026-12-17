@@ -1,58 +1,52 @@
 package cib.erpipa.shoplist.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val Win97ColorScheme = lightColorScheme(
+    primary = Win97Blue,
+    onPrimary = Win97White,
+    primaryContainer = Win97Blue,
+    onPrimaryContainer = Win97White,
+    secondary = Win97DarkGray,
+    onSecondary = Win97Black,
+    background = Win97Gray,
+    onBackground = Win97Black,
+    surface = Win97Gray,
+    onSurface = Win97Black,
+    surfaceVariant = Win97White,
+    onSurfaceVariant = Win97Black,
+    error = Win97Red,
+    onError = Win97White
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val Win97Shapes = Shapes(
+    extraSmall = RoundedCornerShape(0.dp),
+    small = RoundedCornerShape(0.dp),
+    medium = RoundedCornerShape(0.dp),
+    large = RoundedCornerShape(0.dp),
+    extraLarge = RoundedCornerShape(0.dp)
 )
 
 @Composable
 fun ShopListTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    darkTheme: Boolean = false,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    @Suppress("UNUSED_VARIABLE")
+    val dt = darkTheme
+    @Suppress("UNUSED_VARIABLE")
+    val dc = dynamicColor
 
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = Win97ColorScheme,
         typography = Typography,
+        shapes = Win97Shapes,
         content = content
     )
 }

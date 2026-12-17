@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,13 +36,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cib.erpipa.shoplist.R
 import cib.erpipa.shoplist.model.ShoppingItem
 import cib.erpipa.shoplist.ui.theme.ShopListTheme
+import cib.erpipa.shoplist.ui.theme.Win97Gray
+import cib.erpipa.shoplist.ui.theme.win97Border
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FieldValue
@@ -113,6 +120,8 @@ fun ListScreen(
 
     var showRenameDialog by remember { mutableStateOf(false) }
     var renameInput by remember { mutableStateOf("") }
+    var listCode by remember { mutableStateOf("") }
+    var showInfoDialog by remember { mutableStateOf(false) }
 
     /*
      * Escucha los cambios del documento de la lista en users/{ownerId}/lists/{listId}
@@ -154,6 +163,7 @@ fun ListScreen(
 
                 if (snapshot != null && snapshot.exists()) {
                     listName = snapshot.getString("name") ?: "Lista de la compra"
+                    listCode = snapshot.getString("code") ?: ""
                     isPublicList = snapshot.getBoolean("isPublic") ?: false
                     val docOwnerId = snapshot.getString("ownerId") ?: targetOwnerId
                     if (currentUser?.uid == docOwnerId) {
@@ -208,7 +218,11 @@ fun ListScreen(
             TextButton(
                 onClick = onBack
             ) {
-                Text("Volver")
+                Text(
+                    text = "<",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 30.sp
+                )
             }
 
             Text(
@@ -216,22 +230,68 @@ fun ListScreen(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
+                    .weight(1f)
                     .clickable(enabled = canEdit) {
                         renameInput = listName
                         showRenameDialog = true
                     }
                     .padding(4.dp)
             )
+
+            IconButton(
+                onClick = { showInfoDialog = true }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_info),
+                    contentDescription = "Información de la lista"
+                )
+            }
         }
 
         if (!canEdit && isPublicList) {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Modo solo lectura (Lista pública)",
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Modo solo lectura (Lista pública)",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                TextButton(
+                    onClick = {
+                        val user = currentUser
+                        if (user != null && !isPreview) {
+                            val targetOwnerId = if (ownerId.isNotBlank()) ownerId else user.uid
+                            val reqRef = Firebase.firestore
+                                .collection("users")
+                                .document(targetOwnerId)
+                                .collection("lists")
+                                .document(listId)
+                                .collection("joinRequests")
+                                .document(user.uid)
+
+                            reqRef.set(
+                                mapOf(
+                                    "userId" to user.uid,
+                                    "userName" to (user.displayName ?: user.email ?: "Usuario"),
+                                    "userEmail" to (user.email ?: ""),
+                                    "requestedAt" to System.currentTimeMillis()
+                                )
+                            ).addOnSuccessListener {
+                                errorMessage = "Solicitud de colaboración enviada."
+                            }.addOnFailureListener {
+                                errorMessage = "No se pudo enviar la solicitud."
+                            }
+                        }
+                    }
+                ) {
+                    Text("Solicitar colaborar")
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -314,7 +374,7 @@ fun ListScreen(
 
         // Listado de productos.
         if (shoppingItems.isEmpty()) {
-            Text("Todavía no hay productos en esta lista.")
+
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -329,16 +389,11 @@ fun ListScreen(
                     val item = entry.item
                     val goldColor = Color(0xFFFFB300)
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        border = if (item.important) BorderStroke(1.5.dp, goldColor) else null,
-                        colors = if (item.bought) {
-                            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                        } else if (item.important) {
-                            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f))
-                        } else {
-                            CardDefaults.cardColors()
-                        }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .win97Border(isRaised = true)
+                            .padding(4.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp)
@@ -432,7 +487,7 @@ fun ListScreen(
                                     enabled = canEdit
                                 ) {
                                     Text(
-                                        text = if (item.important) "★ Importante" else "☆ Marcar importante",
+                                        text = if (item.important) "★" else "☆",
                                         color = if (item.important) goldColor else MaterialTheme.colorScheme.primary,
                                         fontWeight = if (item.important) FontWeight.Bold else FontWeight.Normal
                                     )
@@ -459,7 +514,7 @@ fun ListScreen(
                                     enabled = canEdit
                                 ) {
                                     Text(
-                                        text = "Eliminar",
+                                        text = "X",
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -479,7 +534,7 @@ fun ListScreen(
                 OutlinedTextField(
                     value = renameInput,
                     onValueChange = { renameInput = it },
-                    label = { Text("") },
+                    label = { Text("Nuevo nombre") },
                     singleLine = true
                 )
             },
@@ -516,6 +571,70 @@ fun ListScreen(
             dismissButton = {
                 TextButton(onClick = { showRenameDialog = false }) {
                     Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    if (showInfoDialog) {
+        AlertDialog(
+            onDismissRequest = { showInfoDialog = false },
+            title = { Text("Información de la lista") },
+            text = {
+                Column {
+                    if (listCode.isNotBlank()) {
+                        Text(text = "Código: $listCode", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                    Text(
+                        text = "Estado actual:",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .win97Border(isRaised = true)
+                            .clickable(enabled = canEdit) {
+                                if (!isPreview) {
+                                    val currentUid = currentUser?.uid ?: "local_user"
+                                    val targetOwnerId = if (ownerId.isNotBlank()) ownerId else currentUid
+                                    Firebase.firestore
+                                        .collection("users")
+                                        .document(targetOwnerId)
+                                        .collection("lists")
+                                        .document(listId)
+                                        .update("isPublic", !isPublicList)
+                                        .addOnFailureListener { error ->
+                                            Log.e(TAG, "Error al cambiar visibilidad", error)
+                                            errorMessage = "No se pudo cambiar la visibilidad."
+                                        }
+                                }
+                            }
+                            .padding(4.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp)
+                        ) {
+                            Text(
+                                text = if (isPublicList) "Pública (Solo lectura para no miembros)" else "Privada (Requiere autorización)",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (canEdit) "Toca para cambiar a ${if (isPublicList) "Privada" else "Pública"}" else "Solo lectura",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showInfoDialog = false }) {
+                    Text("Cerrar")
                 }
             }
         )

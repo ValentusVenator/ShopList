@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cib.erpipa.shoplist.ui.theme.ShopListTheme
+import cib.erpipa.shoplist.ui.theme.Win97Card
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.ListenerRegistration
@@ -156,11 +157,11 @@ fun SearchScreen(
     Column(
         modifier = modifier.padding(16.dp)
     ) {
-        Card(
+        Win97Card(
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(8.dp)
             ) {
                 Text(
                     text = "Search lists",
@@ -174,10 +175,10 @@ fun SearchScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (currentUser == null) {
-            Card(
+            Win97Card(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(8.dp)) {
                     Text(
                         text = "Inicia sesión con tu cuenta de Google para buscar y unirte a listas compartidas.",
                         fontSize = 14.sp,
@@ -186,10 +187,10 @@ fun SearchScreen(
                 }
             }
         } else {
-            Card(
+            Win97Card(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(8.dp)) {
                     Text(
                         text = "Buscar lista por código",
                         fontWeight = FontWeight.Bold,
@@ -268,36 +269,42 @@ fun SearchScreen(
                     searchResult?.let { result ->
                         Spacer(modifier = Modifier.height(12.dp))
                         val isMyList = userLists.any { it.id == result.id }
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                if (isMyList || result.isPublic) {
-                                    onOpenList(result.id, result.ownerId)
-                                } else {
-                                    showJoinRequestDialog = result
-                                }
-                            }
+                        Win97Card(
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.padding(8.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = result.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                    if (result.code.isNotBlank()) {
-                                        Text(text = "Código: ${result.code}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    Text(
-                                        text = if (result.isPublic) "Pública (Solo lectura para no miembros)" else "Privada (Requiere autorización)",
-                                        fontSize = 12.sp,
-                                        color = if (result.isPublic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
-                                    )
+                                Text(text = result.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                if (result.code.isNotBlank()) {
+                                    Text(text = "Código: ${result.code}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Text(
-                                    text = if (isMyList) "Abrir" else if (result.isPublic) "Ver" else "Solicitar",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    text = if (result.isPublic) "Pública (Solo lectura para no miembros)" else "Privada (Requiere autorización)",
+                                    fontSize = 12.sp,
+                                    color = if (result.isPublic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
                                 )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (isMyList) {
+                                        TextButton(onClick = { onOpenList(result.id, result.ownerId) }) {
+                                            Text("Abrir")
+                                        }
+                                    } else {
+                                        if (result.isPublic) {
+                                            TextButton(onClick = { onOpenList(result.id, result.ownerId) }) {
+                                                Text("Ver")
+                                            }
+                                        }
+                                        Button(onClick = { showJoinRequestDialog = result }) {
+                                            Text("Solicitar colaborar")
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -323,8 +330,8 @@ fun SearchScreen(
     showJoinRequestDialog?.let { targetList ->
         AlertDialog(
             onDismissRequest = { if (!isRequestingAccess) showJoinRequestDialog = null },
-            title = { Text("Solicitar acceso") },
-            text = { Text("La lista \"${targetList.name}\" es privada. ¿Deseas enviar una solicitud al propietario para poder acceder?") },
+            title = { Text("Solicitar colaboración") },
+            text = { Text("¿Deseas enviar una solicitud al propietario para colaborar en la lista \"${targetList.name}\"?") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -385,12 +392,12 @@ fun SearchScreen(
                         Text("No hay solicitudes pendientes.")
                     } else {
                         pendingRequests.forEach { req ->
-                            Card(
+                            Win97Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 4.dp)
                             ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
+                                Column(modifier = Modifier.padding(8.dp)) {
                                     Text(
                                         text = "${req.userName} (${req.userEmail})",
                                         fontWeight = FontWeight.Bold,
